@@ -9,6 +9,7 @@ import * as fs from 'fs';
 import * as cp from 'child_process';
 import * as semver from 'semver';
 import {
+	HandleDiagnosticsSignature,
 	LanguageClient,
 	LanguageClientOptions,
 	ServerOptions,
@@ -39,6 +40,16 @@ export class JuliaLanguageClient implements vscode.Disposable {
 	private _outputChannel: vscode.OutputChannel;
 	private _isStopping: boolean = false;
 	private _onClientCreated: ((client: LanguageClient) => void) | undefined;
+
+	/**
+	 * Middleware applied to every `textDocument/publishDiagnostics` from the
+	 * server, before the diagnostics are shown.
+	 */
+	diagnosticsMiddleware: ((
+		uri: vscode.Uri,
+		diagnostics: vscode.Diagnostic[],
+		next: HandleDiagnosticsSignature,
+	) => void) | undefined;
 
 	constructor(extensionPath: string) {
 		this._extensionPath = extensionPath;
@@ -363,6 +374,15 @@ export class JuliaLanguageClient implements vscode.Disposable {
 			workspaceFolder: vscode.workspace.workspaceFolders?.[0],
 			// Initialization options to configure LanguageServer.jl behavior
 			initializationOptions: this._buildInitializationOptions(),
+			middleware: {
+				handleDiagnostics: (uri, diagnostics, next) => {
+					if (this.diagnosticsMiddleware) {
+						this.diagnosticsMiddleware(uri, diagnostics, next);
+					} else {
+						next(uri, diagnostics);
+					}
+				},
+			},
 		};
 
 		// Create and start the client

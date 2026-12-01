@@ -57,7 +57,13 @@ On first launch, the extension automatically installs required Julia packages (`
 Fixed in the next release. Two separate causes:
 
 - The language server's symbol indexer only re-indexed a package when that package's own version changed. After an indirect dependency was updated (for example DataFrames 1.8.1 → 1.8.3 underneath TidierData), the new version was never indexed, so its names, and names re-exported from it like TidierData's `DataFrame`, showed as missing. The extension now patches the indexer to re-index a package when anything in its dependency tree is missing from the cache. The first start after upgrading re-indexes affected packages, which can take a minute.
-- Arguments of package macros were checked as ordinary code, so column names in `@mutate(l = f(l))`, `@count l` and similar were flagged. Missing references inside the arguments of macros that don't come from Base or the standard library are no longer reported. Macros like `@time`, `@show` and `@test` are still checked.
+- Arguments of package macros were checked as ordinary code, so column names in `@mutate(l = f(l))`, `@count l` and similar were flagged. Inside the arguments of macros that don't come from Base or the standard library, names are now checked like this:
+  - Function names (`str_to_int(l)`, `f.(x)`) are still checked, so a typo there is still a warning.
+  - A bare name isn't flagged if the file names it as a column somewhere: `DataFrame(l = ...)`, `@mutate(part = ...)`, `@rename(new = old)`, `:l`, `df.l` or `"l"`.
+  - A bare name isn't flagged if it's a column of a table in the running Julia session. Columns are re-read after each Julia command, so a column loaded from a file stops being flagged once the line loading it has run.
+  - Any other bare name gets an information-level diagnostic ("not a variable, or a column named in this file or the Julia session") instead of a warning.
+
+  Macros like `@time`, `@show` and `@test` are checked as before.
 
 **Only one Julia version shows up, although juliaup has several channels installed**
 
