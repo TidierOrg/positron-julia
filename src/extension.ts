@@ -11,6 +11,7 @@ import { registerCommands } from './commands';
 import { PositronSupervisorApi } from './positron-supervisor';
 import { JuliaLanguageClient } from './lsp';
 import { registerCompletionProvider, getRuntimeCompletions, ReplCompletionResult } from './completions';
+import { SessionColumnDiagnostics } from './macro-column-diagnostics';
 import { registerStatementRangeProvider } from './statement-range';
 import { registerInputBoundaryProvider } from './input-boundaries';
 import { registerSemanticTokensProvider } from './semantic-highlighting';
@@ -35,6 +36,9 @@ let languageServerStarting: Promise<void> | undefined;
 let _context: vscode.ExtensionContext | undefined;
 let _testFeature: import('./testing/testFeature').TestFeature | undefined;
 let _getJuliaSession: () => import('./session').JuliaSession | undefined = () => undefined;
+// Filters the language server's "possible column name" diagnostics against
+// the columns of tables in the running session.
+let sessionColumnDiagnostics: SessionColumnDiagnostics | undefined;
 let _runtimeManager: JuliaRuntimeManager | undefined;
 
 export function getLanguageClient(): JuliaLanguageClient | undefined {
@@ -100,6 +104,9 @@ export async function activate(context: vscode.ExtensionContext) {
 	// Register runtime completion provider (uses REPL.completions via the
 	// active Julia session, capturing output through a temp file).
 	registerCompletionProvider(context, _getJuliaSession);
+
+	sessionColumnDiagnostics = new SessionColumnDiagnostics(_getJuliaSession);
+	context.subscriptions.push(sessionColumnDiagnostics);
 
 	// Register statement range provider (Ctrl+Enter multiline support)
 	registerStatementRangeProvider(context);
@@ -287,6 +294,8 @@ async function doStartLanguageServer(
 	// Create and start the language client
 	languageClient = new JuliaLanguageClient(context.extensionPath);
 	context.subscriptions.push(languageClient);
+	sessionColumnDiagnostics?.reset();
+	languageClient.diagnosticsMiddleware = sessionColumnDiagnostics?.handleDiagnostics;
 
 	try {
 		await languageClient.start(installation, preferredFilePath, (client) => {

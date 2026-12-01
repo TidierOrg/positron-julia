@@ -27,6 +27,24 @@ try
     using LanguageServer
     using SymbolServer
 
+    # Re-index packages whose indirect dependencies changed version, so their
+    # names (and names they re-export) resolve. server.jl runs as a script in
+    # a subprocess, so patching it here takes effect without recompiling.
+    # See symbolserver_patches.jl.
+    include(joinpath(@__DIR__, "symbolserver_patches.jl"))
+    # (Called through invokelatest: on Julia 1.12+ bindings created by
+    # `include` here aren't visible to this block's world age.)
+    Base.invokelatest() do
+        patch_symbolserver_indexer(joinpath(dirname(pathof(SymbolServer)), "server.jl"))
+    end
+
+    # Don't report column names and other macro-specific syntax inside package
+    # macros (TidierData, DataFramesMeta, ...) as missing references.
+    # See lint_filters.jl.
+    include(joinpath(@__DIR__, "lint_filters.jl"))
+    Base.invokelatest(() -> PositronLintFilters.install!()) &&
+        @info "  Filtering missing references inside non-Base macro arguments"
+
     # Change to the environment directory so LanguageServer finds Project.toml
     if isdir(env_path)
         cd(env_path)
@@ -73,7 +91,9 @@ try
 
     # Run the language server.
     # Key: pass user_depot (not ls_depot) so SymbolServer can find user packages.
-    runserver(stdin, stdout, env_path, user_depot, nothing, symserver_store_path)
+    # invokelatest so the server (and the tasks it spawns) see the methods
+    # redefined above.
+    Base.invokelatest(runserver, stdin, stdout, env_path, user_depot, nothing, symserver_store_path)
 catch e
     @error "Failed to start language server" exception = (e, catch_backtrace())
 

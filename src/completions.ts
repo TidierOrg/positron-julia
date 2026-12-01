@@ -31,7 +31,7 @@ const COMPLETION_TIMEOUT_MS = 3_000;
  * Escape a string for embedding as a Julia double-quoted string literal.
  * Escapes `$` so Julia string interpolation cannot run.
  */
-function escapeForJulia(s: string): string {
+export function escapeForJulia(s: string): string {
 	return s
 		.replace(/\\/g, '\\\\')
 		.replace(/"/g, '\\"')
@@ -102,13 +102,14 @@ function parseCompletionOutput(text: string, queryLength: number): ReplCompletio
  * kernel reports Idle for that execution. Mirrors the pattern in
  * JuliaPackageManager._execute (packages.ts).
  */
-function executeSilentAndWait(
+export function executeSilentAndWait(
 	session: JuliaSession,
 	code: string,
 	timeoutMs: number,
 	token?: vscode.CancellationToken,
+	idPrefix = 'positron-julia-completions',
 ): Promise<void> {
-	const executionId = `positron-julia-completions-${crypto.randomUUID()}`;
+	const executionId = `${idPrefix}-${crypto.randomUUID()}`;
 
 	return new Promise<void>((resolve, reject) => {
 		let settled = false;

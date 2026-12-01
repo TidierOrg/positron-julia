@@ -86,6 +86,13 @@ let
 				@warn "SymbolServer.jl's unsorted_names() has changed shape; the Julia 1.13 compatibility patch did not apply. Language server features may fail to start."
 			end
 		end
+
+		# Re-index packages whose indirect dependencies changed version. main.jl
+		# applies this too on every start; see symbolserver_patches.jl.
+		include(joinpath(@__DIR__, "symbolserver_patches.jl"))
+		Base.invokelatest() do
+			patch_symbolserver_indexer(joinpath(entry.source, "src", "server.jl"))
+		end
 	end
 end
 
