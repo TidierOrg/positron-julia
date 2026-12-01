@@ -52,6 +52,13 @@ On first launch, the extension automatically installs required Julia packages (`
 
 ## Troubleshooting
 
+**Names from an imported package (e.g. `DataFrame`), or column names in TidierData macros, are flagged as missing references**
+
+Fixed in the next release. Two separate causes:
+
+- The language server's symbol indexer only re-indexed a package when that package's own version changed. After an indirect dependency was updated (for example DataFrames 1.8.1 → 1.8.3 underneath TidierData), the new version was never indexed, so its names, and names re-exported from it like TidierData's `DataFrame`, showed as missing. The extension now patches the indexer to re-index a package when anything in its dependency tree is missing from the cache. The first start after upgrading re-indexes affected packages, which can take a minute.
+- Arguments of package macros were checked as ordinary code, so column names in `@mutate(l = f(l))`, `@count l` and similar were flagged. Missing references inside the arguments of macros that don't come from Base or the standard library are no longer reported. Macros like `@time`, `@show` and `@test` are still checked.
+
 **Only one Julia version shows up, although juliaup has several channels installed**
 
 Fixed in 0.2.7. Versions up to 0.2.6 asked juliaup for each channel's binary with `juliaup which`, which juliaup 1.19 doesn't have, so only the `julia` on `PATH` (and Julia installed in standard locations) was found. The extension now reads juliaup's `juliaup.json` directly. After upgrading, you may need to pick your Julia interpreter once, because the juliaup launcher is now listed as the Julia version it starts.
