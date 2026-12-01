@@ -65,6 +65,14 @@ Fixed in the next release. Two separate causes:
 
   Macros like `@time`, `@show` and `@test` are checked as before.
 
+**"Cache misses", repeated precompilation or `MethodError`s after adding packages such as DataFrames or ArviZ (issue #49)**
+
+Fixed in the next release. The kernel's own support package depended on DataFrames, so every session loaded DataFrames, and about 20 packages it depends on (Tables, DataAPI, PrettyTables, OrderedCollections, Compat, …), at the versions bundled with the extension before your project was activated. Julia can only load one version of a package per session, so when your project's `Manifest.toml` asked for different versions, the bundled ones were used anyway. Packages precompiled against your versions then had to be recompiled, and could fail with `MethodError`s. The kernel no longer depends on DataFrames, so these packages load at the versions in your project.
+
+If you used the workaround of `dev`-ing the extension's `julia/Positron` package into your global environment, you can remove it with `] rm Positron`.
+
+A side effect: `using DataFrames` in a project that doesn't list DataFrames used to work by picking up the extension's copy. It now fails like it does in a terminal, and Positron offers to install it into your project.
+
 **Only one Julia version shows up, although juliaup has several channels installed**
 
 Fixed in 0.2.7. Versions up to 0.2.6 asked juliaup for each channel's binary with `juliaup which`, which juliaup 1.19 doesn't have, so only the `julia` on `PATH` (and Julia installed in standard locations) was found. The extension now reads juliaup's `juliaup.json` directly. After upgrading, you may need to pick your Julia interpreter once, because the juliaup launcher is now listed as the Julia version it starts.

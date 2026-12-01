@@ -23,7 +23,13 @@ using Dates
 using Base64
 using Markdown
 using Statistics  # For mean, std, quantile in Data Explorer
-using DataFrames
+# No `using DataFrames` (issue #49): the kernel loads this package before the
+# user's project is active, so any package it loads is pinned for the whole
+# session at the version in this package's Manifest. Depending on DataFrames
+# pinned it and its large dependency tree (Tables, DataAPI, PrettyTables, ...),
+# so a user project needing other versions got precompile cache misses and
+# MethodErrors. The services find DataFrames and Tables at runtime through the
+# user's `Main` instead.
 using REPL  # For REPL.REPLCompletions in runtime completions
 using PrecompileTools: @setup_workload, @compile_workload
 
@@ -67,12 +73,13 @@ export PositronComm, create_comm, on_msg!, on_close!, send_result, send_event, s
 
 # Precompilation workload to reduce first-use latency
 @setup_workload begin
-    # Create test data during precompile setup
-    test_df = DataFrame(
-        int_col=[1, 2, 3, 4, 5],
-        float_col=[1.1, 2.2, 3.3, 4.4, 5.5],
-        string_col=["a", "b", "c", "d", "e"],
-        bool_col=[true, false, true, false, true],
+    # Create test data during precompile setup: a matrix with one column per
+    # common element type (DataFrames isn't a dependency, see above).
+    test_df = hcat(
+        Any[1, 2, 3, 4, 5],
+        Any[1.1, 2.2, 3.3, 4.4, 5.5],
+        Any["a", "b", "c", "d", "e"],
+        Any[true, false, true, false, true],
     )
 
     @compile_workload begin

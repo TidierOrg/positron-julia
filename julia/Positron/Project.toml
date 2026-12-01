@@ -5,7 +5,6 @@ authors = ["Posit Software, PBC"]
 
 [deps]
 Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
-DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 IJulia = "7073ff75-c697-5162-941a-fcdaad2a7d2a"
 JSON3 = "0f8b85d8-7281-11e9-16c2-39a750bddbf1"
@@ -30,8 +29,9 @@ StructTypes = "1"
 julia = "1.6"
 
 [extras]
+DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "Random"]
+test = ["Test", "Random", "DataFrames"]
